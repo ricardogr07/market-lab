@@ -7,11 +7,11 @@ See [docs/solid-architecture-audit.md](docs/solid-architecture-audit.md) for the
 See [docs/service-extraction-readiness.md](docs/service-extraction-readiness.md) for the checklist used before extracting services, ports, or adapters.
 See [docs/how-it-works.md](docs/how-it-works.md) for a narrative walkthrough of the library and the `voo_long_only_ytd` timing example.
 See [docs/paper-trading.md](docs/paper-trading.md) for the Phase 7 daily single-ETF paper-trading loop and local Docker Compose shape.
-See [docs/crypto-hourly-trend.md](docs/crypto-hourly-trend.md), [docs/btc-phase8-methodology.md](docs/btc-phase8-methodology.md), [docs/phase8/BTC/bull-upside-methodology.md](docs/phase8/BTC/bull-upside-methodology.md), and [docs/phase8/BTC/shadow-confirmation-plan.md](docs/phase8/BTC/shadow-confirmation-plan.md) for the Phase 8 crypto/BTC research lanes, strict paper-gating methodology, current BTC bull-upside plan, and locked shadow-confirmation handoff.
+See [docs/crypto-hourly-trend.md](docs/crypto-hourly-trend.md), [docs/btc-phase8-methodology.md](docs/btc-phase8-methodology.md), and [docs/phase9/PLAN.md](docs/phase9/PLAN.md) for the Phase 8 crypto/BTC research lanes, strict paper-gating methodology, and locked Phase 9 shadow-confirmation plan.
 See [docs/mcp-server.md](docs/mcp-server.md) for the MCP tool surface and the Docker sidecar pattern.
 See [docs/codex-mcp.md](docs/codex-mcp.md) for attaching the Docker-packaged MCP server to a new Codex session.
 See [docs/mcp-vscode-copilot.md](docs/mcp-vscode-copilot.md) for the VS Code stable + GitHub Copilot connection path.
-See [docs/PLAN.md](docs/PLAN.md) for the current project status, Phase 8 direction, and Phase 9 boundary.
+See [docs/PLAN.md](docs/PLAN.md) for the current project status and Phase 9 direction.
 
 ## Current Commands
 
@@ -353,7 +353,7 @@ The tracked crypto research configs include:
 - `configs/experiment.crypto_indicator_ml_tuned_12h_2024_ytd.yaml`
 - `configs/experiment.crypto_indicator_ml_tuned_24h_2024_ytd.yaml`
 
-The BTC Phase 8 configs under `configs/experiment.btc_phase8_*.yaml` are not a shortcut into live or paper trading. They must satisfy the strict research gate documented in [docs/btc-phase8-methodology.md](docs/btc-phase8-methodology.md) before the isolated BTC paper path is treated as eligible for deployment review. `configs/experiment.btc_phase8_methodology_review.yaml` records the strict methodology review, the current target/score, regime-policy, and score-transform experiments are tracked from [docs/phase8/BTC/bull-upside-methodology.md](docs/phase8/BTC/bull-upside-methodology.md), and the locked historical challenger handoff is defined in [docs/phase8/BTC/shadow-confirmation-plan.md](docs/phase8/BTC/shadow-confirmation-plan.md).
+The BTC Phase 8 configs under `configs/experiment.btc_phase8_*.yaml` are not a shortcut into live or paper trading. The historical selection work produced one strict-gate winner, but its fallback dependency and methodology diagnostics keep deployment blocked. The canonical research contract remains [docs/btc-phase8-methodology.md](docs/btc-phase8-methodology.md), and the locked forward-confirmation handoff is defined in [docs/phase9/PLAN.md](docs/phase9/PLAN.md).
 
 BTC paper uses its own tracked config and Docker shape:
 
@@ -363,7 +363,9 @@ BTC paper uses its own tracked config and Docker shape:
 - `marketlab-btc-paper-mcp`, `marketlab-btc-paper-scheduler`, and `marketlab-btc-paper-agent`
 - `../artifacts-btc-paper` mounted to `/app/repo/artifacts`
 
-The Phase 8 diagnostic commands read persisted run artifacts and write review CSVs. They do not retrain models, change strategy weights, or approve Phase 9 paper deployment. `phase8_methodology_review.csv` separates the unchanged deployment gate from risk-allocation, target-support, signal-validity, bull-participation, and diagnostic-only counterfactual hypotheses. `phase8_btc_grid_comparison.csv` compares BTC Phase 8 runs and marks incomplete artifact directories as review/pruning candidates without deleting files.
+The Phase 8 diagnostic commands read persisted run artifacts and write review CSVs. They do not retrain models, change strategy weights, or approve paper deployment. `phase8_methodology_review.csv` separates the unchanged deployment gate from risk-allocation, target-support, signal-validity, bull-participation, and diagnostic-only counterfactual hypotheses. `phase8_btc_grid_comparison.csv` compares BTC Phase 8 runs and marks incomplete artifact directories as review/pruning candidates without deleting files.
+
+Phase 9 starts with a locked, signals-only daily shadow lane. The current `configs/experiment.btc_paper_daily.yaml` stack is a separate `4h` direction-target consensus strategy, not a mirror of the Phase 8 winner and not approval evidence for the shadow lane.
 
 ## Lightweight Model Comparison Set
 

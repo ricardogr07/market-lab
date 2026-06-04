@@ -13,9 +13,13 @@ This is still a paper-trading MVP. It is not a live-money workflow. The tracked 
 
 The tracked `QQQ` config is launch-ready for the unattended local month run, including Telegram notifications. The alternate `VOO` config keeps the same paper shape but leaves Telegram explicit and disabled.
 
-Phase 8/9 adds an isolated BTC paper path with its own contract:
+The repository also contains an isolated BTC paper path with its own contract:
 
-- BTC research must pass the strict Phase 8 regime gate before Phase 9 submits paper orders.
+- The current `configs/experiment.btc_paper_daily.yaml` stack is a separate
+  `4h` direction-target consensus strategy, not the Phase 8 winner mirror.
+- Phase 9 starts as a signals-only daily shadow lane and never submits paper
+  orders.
+- A true winner-mirror paper lane remains blocked until Phase 9 graduates.
 - The BTC model emits only `0%`, `25%`, `50%`, or `100%` target BTC exposure.
 - BTC paper state uses `artifacts/btc-paper/...` and must not share QQQ state or approval inbox paths.
 - Alpaca crypto paper orders use the configured crypto market order type, with `gtc` or `ioc` time-in-force.

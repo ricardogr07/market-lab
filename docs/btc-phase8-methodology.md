@@ -3,7 +3,7 @@
 This document is the canonical reference for the BTC Phase 8 research lane. The
 goal is not to predict every BTC bar. The goal is to find a repeatable,
 cost-aware allocation rule that can beat BTC buy-and-hold across multiple
-regimes before any isolated Phase 9 paper deployment is allowed.
+regimes before any winner-mirror paper deployment is allowed.
 
 ## 1. Data And Timing
 
@@ -149,8 +149,8 @@ the current training slice has enough class support.
 
 Target labels alone are not enough. A run can create 25% and 50% labels but
 still predict mostly cash or full BTC. The predicted-tier support gate checks
-the selected OOS predictions and blocks Phase 9 unless the traded expected
-allocation actually uses the configured partial tiers.
+the selected OOS predictions and blocks paper deployment unless the traded
+expected allocation actually uses the configured partial tiers.
 
 Logistic models are explainable through signed feature coefficients after
 scaling. Tree models are explainable through feature importance and through
@@ -501,7 +501,7 @@ candidate, not a paper or live approval: the methodology review still flags
 signal-validity and bull-participation diagnostics, and all selected folds used
 diagnostic fallback paths rather than strict validation-selected candidates.
 The locked forward-confirmation lane is defined in the
-[BTC Phase 8 Shadow-Confirmation Plan](phase8/BTC/shadow-confirmation-plan.md).
+[Phase 9 BTC Shadow-Confirmation Plan](phase9/PLAN.md).
 
 Build the consolidated methodology review without retraining models:
 
@@ -527,11 +527,11 @@ Compare completed BTC Phase 8 runs without retraining models:
 python scripts/run_marketlab.py phase8-grid-compare --runs-root artifacts/runs --output artifacts/runs/phase8_btc_grid_comparison.csv
 ```
 
-This comparison report is the main handoff into the BTC bull-upside methodology
-notes in [Phase 8 BTC Bull Upside](phase8/BTC/bull-upside-methodology.md) and
-the current [Target/Score Pivot](phase8/BTC/target-score-pivot.md). It also
+This comparison report preserves the completed Phase 8 experiment history and
 surfaces incomplete artifact directories as pruning candidates, but the CLI
-never deletes or moves files.
+never deletes or moves files. The selected historical winner and forward
+confirmation boundary are recorded in the
+[Phase 9 BTC Shadow-Confirmation Plan](phase9/PLAN.md).
 
 ## 8. Strict Research Gate
 
@@ -560,7 +560,7 @@ Phase 8 passes only if the final selected strategy passes all strict gate rows:
 - At least 75% of walk-forward folds select a valid candidate.
 - Annualized turnover stays under the configured turnover budget.
 
-If any row fails, Phase 9 remains blocked. In that case BTC can still produce
+If any row fails, paper deployment remains blocked. BTC can still produce
 signals and reports, but the model is not approved for isolated paper trading.
 
 ## 9. Regime-State Objective Candidate
@@ -576,8 +576,11 @@ same strict Phase 8 gate.
 
 ## 10. Phase 9 Boundary
 
-Phase 9 is an isolated paper experiment only after Phase 8 passes. It uses a
-separate Alpaca paper account, separate `.env.btc-paper`, separate LLM keys,
-separate Telegram credentials, separate containers, and separate artifact
-paths. The LLM may approve or reject a persisted BTC proposal, but it cannot
-invent trades or resize the target allocation.
+Phase 9 starts as a locked, signals-only shadow-confirmation lane. It uses the
+selected daily allocation-utility winner, matured labels, next-effective
+allocation semantics, and a dedicated append-only artifact root. It cannot
+submit orders, request LLM approval, or use monthly snapshots for promotion.
+
+The existing isolated BTC paper stack is a separate `4h` direction-target
+consensus strategy. A true winner-mirror paper lane remains deferred until the
+Phase 9 graduation criteria pass.

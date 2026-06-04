@@ -2,7 +2,9 @@
 
 ## Current State
 
-Phases 1 through 7 are complete, and Phase 8 is active as a research-first crypto/BTC lane.
+Phases 1 through 7 are complete. Phase 8 selected a historical BTC winner, and
+Phase 9 is active as the planning and implementation lane for its locked
+signals-only shadow confirmation.
 
 MarketLab is a public research MVP with:
 
@@ -14,6 +16,7 @@ MarketLab is a public research MVP with:
 - richer Phase 5 baseline, diagnostics, and scenario-pack coverage
 - a Phase 7 local paper-trading MVP for a configurable daily single-ETF timing loop
 - Phase 8 crypto/BTC research configs, diagnostics, and strict paper-gating methodology
+- a locked Phase 9 BTC shadow-confirmation plan that keeps paper deployment blocked
 - an isolated BTC paper stack that stays separated from the QQQ/VOO paper state
 
 The project now supports a small, reviewable end-to-end research workflow rather than a local-only scaffold.
@@ -99,24 +102,31 @@ Priority direction:
 - month-run paper reporting against consensus, per-model paths, `buy_hold`, and `sma`
 - local Docker Compose scheduler and agent worker plus the Phase 7 operations runbook
 
-## Phase 8 Direction
+## Phase 8 Outcome
 
-Phase 8 is a research lane for crypto and BTC timing, not a production trading lane. It extends the package-first research workflow with intraday bars, indicator-stack baselines, deterministic chart-pattern detectors, direct time-series ML, allocation-utility targets, BTC tiered exposure, and strict benchmark-relative diagnostics.
+Phase 8 remains the canonical historical research lane for crypto and BTC timing, not a production trading lane. Its BTC allocation-utility work selected `configs/experiment.btc_phase8_guarded_gate_bull_risk_off_override_partial_support.yaml` after the candidate passed the unchanged strict gate on the inspected historical out-of-sample window.
 
-Current Phase 8 rules:
+Current Phase 8 boundaries:
 
 - use checked-in configs for repeatable BTC and crypto experiments
 - keep BTC exposure decisions limited to `0%`, `25%`, `50%`, or `100%`
 - compare selected strategies against BTC buy-and-hold plus static and rebalanced BTC/cash benchmarks
 - treat Phase 8 diagnostic commands as artifact review only
 - use `phase8-methodology-review` to separate deployment readiness from risk allocation, score validity, bull participation, and diagnostic-only counterfactual hypotheses
-- use `phase8-grid-compare`, `phase8-target-diagnostic`, `phase8-regime-policy-sweep`, and the BTC target/score pivot notes before pivoting to heavier ML models
-- use the [BTC Phase 8 Shadow-Confirmation Plan](phase8/BTC/shadow-confirmation-plan.md) as the locked forward-confirmation handoff for the historical partial-support challenger
-- keep crypto/BTC paper work blocked unless the strict research gate passes
+- preserve Phase 8 configs, commands, and artifacts as the historical research record
+- keep paper and live deployment blocked because the winner still depends on fallback paths and fails methodology diagnostics
 
-## Phase 9 Boundary
+## Phase 9 Direction
 
-Phase 9 is an isolated BTC paper experiment, not an extension of the QQQ/VOO paper inbox. It uses `configs/experiment.btc_paper_daily.yaml`, `.env.btc-paper.example`, `docker/compose.btc-paper.yml`, `marketlab-btc-paper-mcp`, separate scheduler and agent container names, and separate artifact roots. The LLM approval role remains approve/reject only; it cannot invent trades or resize target exposure.
+Phase 9 begins with the [locked BTC shadow-confirmation plan](phase9/PLAN.md). It
+will compute the winner's next-effective daily allocation from matured data,
+write an append-only decision journal, and publish non-promoting monthly and
+final reports. It must not submit orders or invoke approval services.
+
+The existing `configs/experiment.btc_paper_daily.yaml`,
+`docker/compose.btc-paper.yml`, and `marketlab-btc-paper-mcp` stack remains a
+separate `4h` direction-target consensus paper loop. It is not the Phase 8
+winner mirror and cannot graduate the Phase 9 shadow lane.
 
 ## Deferred
 
