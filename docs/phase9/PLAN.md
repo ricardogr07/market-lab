@@ -146,4 +146,3 @@ Require all of the following before a winner-mirror paper-deployment review:
 Monthly reports are progress evidence only. A failed graduation criterion
 keeps paper and live deployment blocked and requires an explicit methodology
 decision before another candidate begins confirmation.
-
