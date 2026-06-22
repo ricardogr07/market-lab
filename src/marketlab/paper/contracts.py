@@ -527,6 +527,13 @@ class PaperDeploymentRegistry(Protocol):
 
 @runtime_checkable
 class PaperArtifactStore(Protocol):
+    def backup_trade_submission_artifacts(
+        self,
+        *,
+        trade_date: str,
+        now: datetime | None = None,
+    ) -> tuple[Path | str, ...]: ...
+
     def write_trade_account_snapshot(
         self,
         *,

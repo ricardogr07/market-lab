@@ -417,6 +417,16 @@ class FilesystemPaperArtifactStore(PaperArtifactStore):
     def __init__(self, config: ExperimentConfig) -> None:
         self._store = PaperStateStore(config)
 
+    def backup_trade_submission_artifacts(
+        self,
+        *,
+        trade_date: str,
+        now: datetime | None = None,
+    ) -> tuple[Path | str, ...]:
+        del trade_date, now
+        # The transactional repository already preserves local retry artifacts.
+        return ()
+
     def write_trade_account_snapshot(
         self,
         *,

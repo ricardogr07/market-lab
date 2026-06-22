@@ -3,13 +3,14 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 from urllib.parse import quote
 
 from marketlab.config import ExperimentConfig
 from marketlab.paper.contracts import PaperArtifactStore
+from marketlab.paper.core import _now_utc
 from marketlab.paper.state import PaperStateStore
 
 
@@ -24,6 +25,13 @@ class AzureBlobContainerClient(Protocol):
         *,
         overwrite: bool,
     ) -> Any: ...
+
+    def download_blob(self, blob: str) -> AzureBlobDownload: ...
+
+
+@runtime_checkable
+class AzureBlobDownload(Protocol):
+    def readall(self) -> bytes: ...
 
 
 @dataclass(slots=True, frozen=True)
@@ -132,6 +140,45 @@ class AzureBlobPaperArtifactStore(PaperArtifactStore):
         )
         return self._artifact_uri(blob_name)
 
+    def backup_trade_submission_artifacts(
+        self,
+        *,
+        trade_date: str,
+        now: datetime | None = None,
+    ) -> tuple[Path | str, ...]:
+        """Archive Blob-only submission artifacts before retrying a failed order.
+
+        The transactional repository archives its local JSON artifacts. Account
+        snapshots and order previews are written directly to Blob when this
+        adapter is selected, so they need the equivalent copy before a retry
+        overwrites their stable trade-date keys.
+        """
+
+        normalized_trade_date = _trade_date_segment(trade_date)
+        timestamp = _now_utc(now).strftime("%Y%m%dT%H%M%S%fZ")
+        backups: list[str] = []
+        for filename in ("account_snapshot.json", "order_preview.json"):
+            source_path = f"trades/{normalized_trade_date}/{filename}"
+            try:
+                data = self._container_client.download_blob(
+                    self._blob_name(source_path)
+                ).readall()
+            except Exception as exc:
+                if _is_missing_blob_error(exc):
+                    continue
+                raise
+            stem = Path(filename).stem
+            backup_path = (
+                f"trades/{normalized_trade_date}/{stem}.retry-backup.{timestamp}.bak"
+            )
+            backups.append(
+                self.write_artifact_bytes(
+                    artifact_path=backup_path,
+                    data=data,
+                )
+            )
+        return tuple(backups)
+
     def _write_json(
         self,
         *,
@@ -221,3 +268,7 @@ def _review_artifact_paths(store: PaperStateStore) -> list[tuple[str, Path]]:
     for source_path in sorted(store.state_root.glob("*.json")):
         artifacts.append((f"state/{source_path.name}", source_path))
     return artifacts
+
+
+def _is_missing_blob_error(exc: Exception) -> bool:
+    return isinstance(exc, FileNotFoundError) or type(exc).__name__ == "ResourceNotFoundError"

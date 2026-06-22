@@ -42,6 +42,17 @@ class _RecordingArtifactStore(PaperArtifactStore):
         self._delegate = delegate
         self.account_snapshot_writes: list[tuple[str, dict[str, Any]]] = []
         self.order_preview_writes: list[tuple[str, dict[str, Any]]] = []
+        self.backup_calls: list[str] = []
+
+    def backup_trade_submission_artifacts(
+        self,
+        *,
+        trade_date: str,
+        now: datetime | None = None,
+    ) -> tuple[Path | str, ...]:
+        del now
+        self.backup_calls.append(trade_date)
+        return self._delegate.backup_trade_submission_artifacts(trade_date=trade_date)
 
     def write_trade_account_snapshot(
         self,
@@ -379,6 +390,35 @@ def test_submission_service_matches_legacy_wrapper(tmp_path: Path) -> None:
             direct_order_preview,
         )
     ]
+
+
+def test_submission_service_archives_adapter_artifacts_before_retry(tmp_path: Path) -> None:
+    config = build_phase7_paper_config(tmp_path, symbol="QQQ")
+    broker = FakeAlpacaBroker(symbol="QQQ", order_status="rejected")
+    _, trade_date = _seed_approved_long_proposal(config, broker=broker)
+    artifact_store = _RecordingArtifactStore(build_filesystem_paper_artifact_store(config))
+    service = SubmissionService(
+        config,
+        uow_factory=build_filesystem_paper_uow_factory(config),
+        artifact_store=artifact_store,
+    )
+    service.run(
+        PaperSubmissionRequest(
+            now=datetime(2026, 4, 10, 23, 5, tzinfo=UTC),
+            broker=broker,
+        )
+    )
+
+    broker.order_status = "accepted"
+    service.run(
+        PaperSubmissionRequest(
+            now=datetime(2026, 4, 11, 14, 0, tzinfo=UTC),
+            broker=broker,
+            retry_failed_submission=True,
+        )
+    )
+
+    assert artifact_store.backup_calls == [trade_date]
 
 
 def test_reconciliation_service_matches_legacy_wrapper(tmp_path: Path) -> None:

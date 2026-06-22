@@ -5,9 +5,17 @@ from pathlib import Path
 
 from tests._paper_fakes import build_phase7_paper_config
 
+import marketlab.paper.secrets as secrets_module
+import marketlab.paper.service as service_module
+from marketlab.config import PaperAzureConfig
 from marketlab.paper.alpaca import AlpacaCredentials
 from marketlab.paper.notifications import deliver_telegram_notification
-from marketlab.paper.secrets import EnvironmentPaperSecretProvider, resolve_paper_secret
+from marketlab.paper.secrets import (
+    AzureKeyVaultPaperSecretProvider,
+    EnvironmentPaperSecretProvider,
+    build_paper_secret_provider,
+    resolve_paper_secret,
+)
 
 
 class _MappingSecretProvider:
@@ -18,6 +26,18 @@ class _MappingSecretProvider:
         return self._mapping.get(name)
 
 
+class _FakeKeyVaultClient:
+    def __init__(self, mapping: dict[str, str]) -> None:
+        self._mapping = mapping
+        self.requests: list[str] = []
+
+    def get_secret(self, name: str):
+        self.requests.append(name)
+        if name not in self._mapping:
+            raise FileNotFoundError(name)
+        return type("Secret", (), {"value": self._mapping[name]})()
+
+
 def test_environment_secret_provider_reads_process_environment(
     monkeypatch,
 ) -> None:
@@ -26,6 +46,57 @@ def test_environment_secret_provider_reads_process_environment(
 
     assert provider.get("MARKETLAB_TEST_SECRET") == "secret-value"
     assert resolve_paper_secret("MARKETLAB_TEST_SECRET", secret_provider=provider) == "secret-value"
+
+
+def test_key_vault_secret_provider_normalizes_environment_secret_names() -> None:
+    client = _FakeKeyVaultClient({"ALPACA-API-KEY-ID": " key-from-key-vault "})
+    provider = AzureKeyVaultPaperSecretProvider(
+        "https://marketlab-paper.vault.azure.net",
+        client=client,
+    )
+
+    assert provider.get("ALPACA_API_KEY_ID") == "key-from-key-vault"
+    assert provider.get("MISSING_SECRET") is None
+    assert client.requests == ["ALPACA-API-KEY-ID", "MISSING-SECRET"]
+
+
+def test_config_selected_key_vault_provider_is_used_by_alpaca_factories(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    config = build_phase7_paper_config(tmp_path)
+    config.paper.azure = PaperAzureConfig(
+        secret_backend="key_vault",
+        key_vault_url="https://marketlab-paper.vault.azure.net",
+    )
+    client = _FakeKeyVaultClient({"ALPACA-API-KEY-ID": "key"})
+    monkeypatch.setattr(
+        secrets_module,
+        "_build_azure_key_vault_secret_client",
+        lambda vault_url: client,
+    )
+    provider = build_paper_secret_provider(config)
+    captured: list[object] = []
+
+    class _FakeMarketDataProvider:
+        def __init__(self, *, secret_provider) -> None:
+            captured.append(secret_provider)
+
+    class _FakeBroker:
+        def __init__(self, *, secret_provider) -> None:
+            captured.append(secret_provider)
+
+    monkeypatch.setattr(service_module, "AlpacaMarketDataProvider", _FakeMarketDataProvider)
+    monkeypatch.setattr(service_module, "AlpacaPaperBrokerClient", _FakeBroker)
+
+    history_provider = service_module._paper_history_provider_factory(config)()
+    broker = service_module._paper_broker_factory(config)()
+
+    assert isinstance(provider, AzureKeyVaultPaperSecretProvider)
+    assert isinstance(history_provider, _FakeMarketDataProvider)
+    assert isinstance(broker, _FakeBroker)
+    assert len(captured) == 2
+    assert all(isinstance(value, AzureKeyVaultPaperSecretProvider) for value in captured)
 
 
 def test_alpaca_credentials_can_be_loaded_from_secret_provider() -> None:

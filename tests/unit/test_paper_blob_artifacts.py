@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,7 @@ from marketlab.paper.state import PaperStateStore
 @dataclass
 class _RecordingBlobContainer:
     uploads: list[dict[str, object]] = field(default_factory=list)
+    blobs: dict[str, bytes] = field(default_factory=dict)
 
     def upload_blob(
         self,
@@ -32,6 +34,20 @@ class _RecordingBlobContainer:
                 "overwrite": overwrite,
             }
         )
+        self.blobs[name] = data
+
+    def download_blob(self, name: str) -> "_BlobDownload":
+        if name not in self.blobs:
+            raise FileNotFoundError(name)
+        return _BlobDownload(self.blobs[name])
+
+
+@dataclass
+class _BlobDownload:
+    data: bytes
+
+    def readall(self) -> bytes:
+        return self.data
 
 
 def _azure_blob_config(tmp_path: Path):
@@ -103,6 +119,64 @@ def test_azure_blob_artifact_store_rejects_invalid_trade_date(tmp_path: Path) ->
         )
 
     assert container.uploads == []
+
+
+def test_azure_blob_artifact_store_archives_direct_artifacts_before_a_retry(
+    tmp_path: Path,
+) -> None:
+    container = _RecordingBlobContainer()
+    store = AzureBlobPaperArtifactStore(
+        _azure_blob_config(tmp_path),
+        container_client=container,
+    )
+    trade_date = "2026-04-13"
+    store.write_trade_account_snapshot(
+        trade_date=trade_date,
+        payload={"equity": "1000.00", "attempt": 1},
+    )
+    store.write_trade_order_preview(
+        trade_date=trade_date,
+        payload={"proposal_id": "proposal-1", "attempt": 1},
+    )
+
+    backups = store.backup_trade_submission_artifacts(
+        trade_date=trade_date,
+        now=datetime(2026, 4, 11, 14, 0, tzinfo=UTC),
+    )
+    store.write_trade_account_snapshot(
+        trade_date=trade_date,
+        payload={"equity": "900.00", "attempt": 2},
+    )
+    store.write_trade_order_preview(
+        trade_date=trade_date,
+        payload={"proposal_id": "proposal-1", "attempt": 2},
+    )
+
+    prefix = "paper/uat/qqq-paper-uat/trades/2026-04-13/"
+    assert backups == (
+        "https://marketlabartifacts.blob.core.windows.net/qqq-paper-artifacts/"
+        f"{prefix}account_snapshot.retry-backup.20260411T140000000000Z.bak",
+        "https://marketlabartifacts.blob.core.windows.net/qqq-paper-artifacts/"
+        f"{prefix}order_preview.retry-backup.20260411T140000000000Z.bak",
+    )
+    assert json.loads(
+        container.blobs[
+            f"{prefix}account_snapshot.retry-backup.20260411T140000000000Z.bak"
+        ]
+    ) == {"attempt": 1, "equity": "1000.00"}
+    assert json.loads(
+        container.blobs[
+            f"{prefix}order_preview.retry-backup.20260411T140000000000Z.bak"
+        ]
+    ) == {"attempt": 1, "proposal_id": "proposal-1"}
+    assert json.loads(container.blobs[f"{prefix}account_snapshot.json"]) == {
+        "attempt": 2,
+        "equity": "900.00",
+    }
+    assert json.loads(container.blobs[f"{prefix}order_preview.json"]) == {
+        "attempt": 2,
+        "proposal_id": "proposal-1",
+    }
 
 
 def test_artifact_store_selector_uses_azure_blob_backend(

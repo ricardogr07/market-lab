@@ -16,7 +16,11 @@ from marketlab.env import load_env_file
 from marketlab.log import duration_ms_since, emit_structured_log
 from marketlab.paper.contracts import PaperNotificationSink
 from marketlab.paper.observability import paper_execution_context
-from marketlab.paper.secrets import PaperSecretProvider, resolve_paper_secret
+from marketlab.paper.secrets import (
+    PaperSecretProvider,
+    build_paper_secret_provider,
+    resolve_paper_secret,
+)
 from marketlab.paper.state import PaperStateStore
 
 TELEGRAM_API_BASE_URL_ENV = "MARKETLAB_TELEGRAM_API_BASE_URL"
@@ -567,7 +571,7 @@ def build_telegram_paper_notification_sink(
     return TelegramPaperNotificationSink(
         config,
         transport=transport,
-        secret_provider=secret_provider,
+        secret_provider=secret_provider or build_paper_secret_provider(config),
     )
 
 

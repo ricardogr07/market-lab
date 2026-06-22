@@ -20,6 +20,8 @@ fake-client tests only.
 - add a typed paper.azure config section with explicit backend selection
 - add a reusable paper secret-provider port with environment fallback
 - add `EnvironmentPaperSecretProvider` as the local secret-provider implementation
+- add `AzureKeyVaultPaperSecretProvider` and route configured paper secrets
+  through workload identity at runtime
 - let Alpaca and Telegram resolve secrets through the new port
 - route paper artifact-store construction through a backend selector
 - add `AzureBlobPaperArtifactStore` for account snapshots and order previews

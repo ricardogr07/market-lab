@@ -198,6 +198,10 @@ class SubmissionService:
                     trade_date=trade_date,
                     now=request.now,
                 )
+            self._artifact_store.backup_trade_submission_artifacts(
+                trade_date=trade_date,
+                now=request.now,
+            )
             retry_suffix = _now_utc(request.now).strftime("retry%H%M%S")
         else:
             local_now = _local_now(config, request.now)

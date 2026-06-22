@@ -70,6 +70,7 @@ from marketlab.paper.persistence import (
     build_postgres_paper_deployment_registry,
     build_sqlite_paper_deployment_registry,
 )
+from marketlab.paper.secrets import build_paper_secret_provider
 from marketlab.paper.state import PaperStateStore
 
 APPROVAL_PENDING = _APPROVAL_PENDING
@@ -98,13 +99,15 @@ def _paper_deployment_registry(config: ExperimentConfig) -> PaperDeploymentRegis
 def _paper_history_provider_factory(config: ExperimentConfig) -> PaperHistoryProviderFactory:
     if config.paper.data_provider != "alpaca":
         raise ValueError(f"Unsupported paper data provider: {config.paper.data_provider}")
-    return AlpacaMarketDataProvider
+    secret_provider = build_paper_secret_provider(config)
+    return lambda: AlpacaMarketDataProvider(secret_provider=secret_provider)
 
 
 def _paper_broker_factory(config: ExperimentConfig) -> PaperBrokerFactory:
     if config.paper.broker != "alpaca":
         raise ValueError(f"Unsupported paper broker: {config.paper.broker}")
-    return AlpacaPaperBrokerClient
+    secret_provider = build_paper_secret_provider(config)
+    return lambda: AlpacaPaperBrokerClient(secret_provider=secret_provider)
 
 
 def _paper_artifact_store(config: ExperimentConfig) -> PaperArtifactStore:
@@ -112,7 +115,10 @@ def _paper_artifact_store(config: ExperimentConfig) -> PaperArtifactStore:
 
 
 def _paper_notification_sink(config: ExperimentConfig) -> PaperNotificationSink:
-    return build_telegram_paper_notification_sink(config)
+    return build_telegram_paper_notification_sink(
+        config,
+        secret_provider=build_paper_secret_provider(config),
+    )
 
 
 def _paper_state_store(config: ExperimentConfig) -> PaperStateStore:
